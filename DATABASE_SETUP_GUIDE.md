@@ -1,0 +1,359 @@
+# 🗄️ ARE App Database Setup Guide
+
+## 📍 Where is the Database Stored?
+
+Your data is stored in **Firebase Firestore** - a cloud-based NoSQL database by Google.
+
+### Firestore Structure:
+```
+Firestore (Cloud Database)
+│
+├── participants_line_follower/          ← Collection for Line Follower teams
+│   ├── {participant_id_1}/              ← Document
+│   │   ├── id: "abc123"
+│   │   ├── robotName: "SpeedBot X1"
+│   │   ├── university: "ENSI"
+│   │   ├── teamLeaderName: "Ahmed Ben Ali"
+│   │   ├── member2Name: "Sara Trabelsi"
+│   │   ├── member3Name: "Mohamed Gharbi"
+│   │   ├── email: "ahmed@example.com"
+│   │   ├── phoneNumber: "+216 XX XXX XXX"
+│   │   ├── category: "line_follower"
+│   │   ├── createdAt: 1704067200000
+│   │   ├── hasEatenLunch: false
+│   │   └── isHomologated: true
+│   └── {participant_id_2}/
+│
+├── participants_autonomous/             ← Collection for Autonomous teams
+│   └── ...
+│
+├── participants_all_terrain/            ← Collection for All Terrain teams
+│   └── ...
+│
+└── participants_junior/                 ← Collection for Junior teams
+    └── ...
+```
+
+---
+
+## 📁 File Structure
+
+Add these 3 files to your Flutter project:
+
+```
+lib/
+├── models/
+│   └── participant.dart          ← NEW FILE (Participant data model)
+│
+└── services/
+    ├── auth_service.dart         ← NEW FILE (Authentication logic)
+    └── database_service.dart     ← NEW FILE (Database operations)
+```
+
+---
+
+## 🚀 Setup Instructions
+
+### Step 1: Add Firebase Dependencies
+
+Add these to your `pubspec.yaml` file:
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # Firebase core packages
+  firebase_core: ^2.24.2
+  firebase_auth: ^4.15.3
+  cloud_firestore: ^4.13.6
+  
+  # Other dependencies you already have
+  google_fonts: ^6.1.0
+  syncfusion_flutter_pdfviewer: ^24.1.41
+  url_launcher: ^6.2.2
+  uuid: ^4.3.3
+```
+
+Then run:
+```bash
+flutter pub get
+```
+
+---
+
+### Step 2: Configure Firebase
+
+#### Option A: Using FlutterFire CLI (Recommended)
+
+1. Install FlutterFire CLI:
+```bash
+dart pub global activate flutterfire_cli
+```
+
+2. Login to Firebase:
+```bash
+firebase login
+```
+
+3. Configure your Flutter app:
+```bash
+flutterfire configure
+```
+
+This will:
+- Create a Firebase project (or use existing)
+- Generate `firebase_options.dart` with your config
+- Set up Android and iOS apps automatically
+
+#### Option B: Manual Configuration
+
+1. Go to [Firebase Console](https://console.firebase.google.com/)
+2. Create a new project or select existing
+3. Add Android/iOS/Web apps
+4. Download config files:
+   - Android: `google-services.json` → `android/app/`
+   - iOS: `GoogleService-Info.plist` → `ios/Runner/`
+5. Update your `firebase_options.dart` with the API keys
+
+---
+
+### Step 3: Enable Firestore & Authentication
+
+1. **Enable Firestore Database:**
+   - Go to Firebase Console → Build → Firestore Database
+   - Click "Create Database"
+   - Choose "Start in **test mode**" (for development)
+   - Select a location (choose closest to Tunisia, e.g., `europe-west1`)
+
+2. **Enable Authentication:**
+   - Go to Firebase Console → Build → Authentication
+   - Click "Get Started"
+   - Enable **Email/Password** sign-in method
+   - Enable **Anonymous** sign-in (for guest users)
+
+---
+
+### Step 4: Update Firestore Security Rules
+
+Go to Firebase Console → Firestore Database → Rules, and paste:
+
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is admin
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'admin@are.tn';
+    }
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Participants collections (all 4 categories)
+    match /participants_{category}/{participantId} {
+      // Anyone can read (both admin and guests)
+      allow read: if isAuthenticated();
+      
+      // Only admin can create, update, delete
+      allow create, update, delete: if isAdmin();
+    }
+    
+    // Deny all other paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
+
+Click **Publish** to save the rules.
+
+---
+
+### Step 5: Place the New Files
+
+1. **Create the folders** (if they don't exist):
+```bash
+mkdir lib/models
+mkdir lib/services
+```
+
+2. **Copy the files I created:**
+   - `participant.dart` → `lib/models/participant.dart`
+   - `auth_service.dart` → `lib/services/auth_service.dart`
+   - `database_service.dart` → `lib/services/database_service.dart`
+
+---
+
+### Step 6: Update main.dart
+
+Your `main.dart` should already have Firebase initialization, but make sure it looks like this:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';  // Auto-generated by FlutterFire
+import 'theme/app_theme.dart';
+import 'screens/role_selection_screen.dart';
+import 'services/auth_service.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Set system UI
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.dark,
+    ),
+  );
+
+  // Create admin account (only runs once)
+  await AuthService().createAdminAccount('admin@are.tn', 'ARE2025');
+
+  runApp(const AREApp());
+}
+
+class AREApp extends StatelessWidget {
+  const AREApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'ARE — Robotics Competition',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.theme,
+      home: const RoleSelectionScreen(),
+    );
+  }
+}
+```
+
+---
+
+## 🔐 Admin Account
+
+**Default Admin Credentials:**
+- Email: `admin@are.tn`
+- Password: `ARE2025`
+
+The app automatically creates this account on first launch.
+
+---
+
+## 🧪 Testing the Database
+
+### 1. Run the app:
+```bash
+flutter run
+```
+
+### 2. Test as Admin:
+- Select "Admin" on role selection screen
+- Login with: `admin@are.tn` / `ARE2025`
+- Try adding a team in any category
+- Check Firebase Console → Firestore to see the data!
+
+### 3. Test as Guest:
+- Select "User / Guest"
+- You should see all teams but can't edit
+
+---
+
+## 📊 View Your Data
+
+**Firebase Console:**
+1. Go to [console.firebase.google.com](https://console.firebase.google.com)
+2. Select your project
+3. Click "Firestore Database" in the left menu
+4. You'll see all collections and documents
+
+**Example:**
+```
+participants_line_follower
+  └── abc-123-def-456
+      • robotName: "SpeedBot X1"
+      • university: "ENSI"
+      • teamLeaderName: "Ahmed"
+      ...
+```
+
+---
+
+## 🔄 How Data Syncs
+
+- **Cloud-based:** Data is stored in Google's servers
+- **Real-time:** Changes sync automatically across all devices
+- **Offline:** Firestore caches data locally for offline access
+- **Automatic backup:** Google handles backups
+
+---
+
+## 🛡️ Security
+
+✅ **What's Protected:**
+- Only admin (`admin@are.tn`) can add/edit/delete teams
+- Guests can only view data
+- All data requires authentication
+
+⚠️ **Current Rules:**
+- Test mode allows read access to authenticated users
+- Before launching publicly, review and tighten security rules
+
+---
+
+## 📱 Platform Support
+
+The database works on:
+- ✅ Android
+- ✅ iOS  
+- ✅ Web (Chrome/Firefox/Safari)
+- ✅ Windows/macOS/Linux (with FlutterFire Desktop)
+
+---
+
+## 🐛 Common Issues
+
+### Issue: "Firebase not initialized"
+**Solution:** Make sure `await Firebase.initializeApp()` runs before any other code in `main()`
+
+### Issue: "Permission denied" when adding participant
+**Solution:** 
+1. Check Firestore Rules in Firebase Console
+2. Make sure you're logged in as admin
+3. Verify admin email is exactly `admin@are.tn`
+
+### Issue: "No data showing"
+**Solution:**
+1. Check internet connection
+2. Verify Firebase project is active
+3. Check Firestore Rules allow read access
+4. Look for errors in Flutter console
+
+### Issue: "Admin account creation failed"
+**Solution:**
+- Check Email/Password authentication is enabled in Firebase Console
+- Make sure internet connection is active on first app launch
+
+---
+
+## 📞 Next Steps
+
+1. ✅ Add the 3 files to your project
+2. ✅ Run `flutter pub get`
+3. ✅ Configure Firebase (flutterfire configure)
+4. ✅ Enable Firestore & Auth in Firebase Console
+5. ✅ Update security rules
+6. ✅ Run the app and test!
+
+Your database is now fully set up and ready to use! 🎉

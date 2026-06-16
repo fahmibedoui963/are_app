@@ -1,0 +1,27 @@
+apply plugin: 'com.android.library'
+
+ext.FirebaseSDKVersion = "34.14.1"
+
+android {
+    namespace 'io.flutter.plugins.firebase.core'
+    compileSdkVersion 34
+    buildFeatures {
+        buildConfig = true
+    }
+    defaultConfig {
+        minSdkVersion 23
+        buildConfigField "String", "LIBRARY_NAME", "\"flutter-firebase-core\""
+        buildConfigField "String", "LIBRARY_VERSION", "\"4.10.0\""
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.toVersion(17)
+        targetCompatibility JavaVersion.toVersion(17)
+    }
+}
+
+dependencies {
+    implementation platform("com.google.firebase:firebase-bom:${FirebaseSDKVersion}")
+    implementation 'com.google.firebase:firebase-common'
+    implementation 'com.google.firebase:firebase-components'
+    implementation 'com.google.android.gms:play-services-tasks:18.2.0'
+}

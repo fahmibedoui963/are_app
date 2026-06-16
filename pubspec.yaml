@@ -1,0 +1,39 @@
+name: are_app
+description: Association Robotique ENSI - Competition Database App
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  url_launcher: ^6.3.2
+  flutter:
+    sdk: flutter
+  syncfusion_flutter_pdfviewer: ^23.2.4
+  firebase_core: 4.10.0
+  firebase_auth: 6.5.2
+  cloud_firestore: 6.5.0
+  shared_preferences: ^2.2.2
+  uuid: ^4.3.3
+  google_fonts: ^8.1.0
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+    - assets/CDC-JUNIOR.pdf
+
+dependency_overrides:
+  firebase_core:
+    path: plugins/firebase_core
+  cloud_firestore:
+    path: plugins/cloud_firestore
+  syncfusion_flutter_pdfviewer:
+    path: plugins/syncfusion_flutter_pdfviewer
